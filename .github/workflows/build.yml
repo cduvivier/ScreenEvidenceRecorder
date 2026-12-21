@@ -18,6 +18,10 @@ jobs:
           $to = 'C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.0'
           New-Item -ItemType Directory -Force -Path $to | Out-Null
           Copy-Item "$from\*" $to -Recurse -Force
+          
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+        
       - name: Compile
         shell: pwsh
         run: msbuild ScreenEvidenceRecorder.csproj /p:Configuration=Release /p:Platform=AnyCPU /p:TargetFrameworkRootPath="C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\" /verbosity:minimal
