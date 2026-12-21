@@ -1,0 +1,27 @@
+name: Build Windows EXE
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install .NET Framework 4.0 reference assemblies
+        shell: pwsh
+        run: |
+          nuget install Microsoft.NETFramework.ReferenceAssemblies.net40 -Version 1.0.3 -OutputDirectory "$env:RUNNER_TEMP\refs" -NonInteractive
+          $src = Get-ChildItem "$env:RUNNER_TEMP\refs" -Recurse -Filter mscorlib.dll | Where-Object { $_.FullName -match 'v4.0' } | Select-Object -First 1
+          if (-not $src) { throw 'Reference assemblies not found' }
+          $from = $src.Directory.FullName
+          $to = 'C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.0'
+          New-Item -ItemType Directory -Force -Path $to | Out-Null
+          Copy-Item "$from\*" $to -Recurse -Force
+      - name: Compile
+        shell: pwsh
+        run: msbuild ScreenEvidenceRecorder.csproj /p:Configuration=Release /p:Platform=AnyCPU /p:TargetFrameworkRootPath="C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\" /verbosity:minimal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ScreenEvidenceRecorder-Windows
+          path: bin/Release/ScreenEvidenceRecorder.exe
